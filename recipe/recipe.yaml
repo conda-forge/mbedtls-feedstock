@@ -1,0 +1,48 @@
+schema_version: 1
+
+context:
+  version: "3.6.8"
+
+package:
+  name: mbedtls
+  version: ${{ version }}
+
+source:
+  url: https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-${{ version }}/mbedtls-${{ version }}.tar.bz2
+  sha256: 5344d16a64932b9956e2c9422fc5925ce480d570732f4379226888fffc19ed00
+
+build:
+  number: 0
+
+requirements:
+  build:
+    - cmake
+    - ninja
+    - ${{ stdlib('c') }}
+    - ${{ compiler('c') }}
+    - ${{ compiler('cxx') }}
+  host:
+  run_exports:
+    - ${{ pin_subpackage('mbedtls', upper_bound='x.x') }}
+
+tests:
+  - package_contents:
+      include:
+        - mbedtls/*.h
+      lib:
+        - mbedcrypto
+        - mbedtls
+
+about:
+  license: Apache-2.0
+  license_file: LICENSE
+  summary: An open source, portable, easy to use, readable and flexible SSL library
+  homepage: https://tls.mbed.org/
+  repository: https://github.com/Mbed-TLS/mbedtls
+
+extra:
+  recipe-maintainers:
+    - danielnachun
+    - izahn
+    - carlodri
+    - xhochy
