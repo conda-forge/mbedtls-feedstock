@@ -9,7 +9,10 @@ package:
 
 source:
   url: https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-${{ version }}/mbedtls-${{ version }}.tar.bz2
-  sha256: 5344d16a64932b9956e2c9422fc5925ce480d570732f4379226888fffc19ed00
+  sha256: bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b
+  patches:
+    - if: win
+      then: windows-dll-data-imports.patch
 
 build:
   number: 0
