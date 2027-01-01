@@ -1,0 +1,102 @@
+diff --git a/include/mbedtls/x509_crt.h b/include/mbedtls/x509_crt.h
+index 873df51..c94975f 100644
+--- a/include/mbedtls/x509_crt.h
++++ b/include/mbedtls/x509_crt.h
+@@ -308,6 +308,16 @@ typedef void mbedtls_x509_crt_restart_ctx;
+ #endif /* MBEDTLS_ECDSA_C && MBEDTLS_ECP_RESTARTABLE */
+ 
+ #if defined(MBEDTLS_X509_CRT_PARSE_C)
++/* conda-forge: the Windows package ships only DLLs, so data defined in the
++ * mbedx509 DLL must be exported by it and imported by code outside it. */
++#if defined(_WIN32) && defined(MBEDTLS_X509_BUILDING_DLL)
++#define MBEDTLS_X509_DATA_API __declspec(dllexport)
++#elif defined(_WIN32)
++#define MBEDTLS_X509_DATA_API __declspec(dllimport)
++#else
++#define MBEDTLS_X509_DATA_API
++#endif
++
+ /**
+  * Default security profile. Should provide a good balance between security
+  * and compatibility with current deployments.
+@@ -321,25 +331,25 @@ typedef void mbedtls_x509_crt_restart_ctx;
+  * new algorithms are added to the library. New minor versions of Mbed TLS will
+  * not reduce this profile unless serious security concerns require it.
+  */
+-extern const mbedtls_x509_crt_profile mbedtls_x509_crt_profile_default;
++extern MBEDTLS_X509_DATA_API const mbedtls_x509_crt_profile mbedtls_x509_crt_profile_default;
+ 
+ /**
+  * Expected next default profile. Recommended for new deployments.
+  * Currently targets a 128-bit security level, except for allowing RSA-2048.
+  * This profile may change at any time.
+  */
+-extern const mbedtls_x509_crt_profile mbedtls_x509_crt_profile_next;
++extern MBEDTLS_X509_DATA_API const mbedtls_x509_crt_profile mbedtls_x509_crt_profile_next;
+ 
+ /**
+  * NSA Suite B profile.
+  */
+-extern const mbedtls_x509_crt_profile mbedtls_x509_crt_profile_suiteb;
++extern MBEDTLS_X509_DATA_API const mbedtls_x509_crt_profile mbedtls_x509_crt_profile_suiteb;
+ 
+ /**
+  * Empty profile that allows nothing. Useful as a basis for constructing
+  * custom profiles.
+  */
+-extern const mbedtls_x509_crt_profile mbedtls_x509_crt_profile_none;
++extern MBEDTLS_X509_DATA_API const mbedtls_x509_crt_profile mbedtls_x509_crt_profile_none;
+ 
+ /**
+  * \brief          Parse a single DER formatted certificate and add it
+diff --git a/library/CMakeLists.txt b/library/CMakeLists.txt
+index f87605b..1cc8cca 100644
+--- a/library/CMakeLists.txt
++++ b/library/CMakeLists.txt
+@@ -338,6 +338,11 @@ if(USE_SHARED_MBEDTLS_LIBRARY)
+         add_dependencies(${mbedtls_target}
+             ${MBEDTLS_TARGET_PREFIX}mbedtls_generated_files_target)
+     endif()
++
++    # conda-forge: import/export data across the Windows DLLs
++    target_compile_definitions(${mbedcrypto_target} PRIVATE MBEDTLS_CRYPTO_BUILDING_DLL)
++    target_compile_definitions(${mbedx509_target} PRIVATE MBEDTLS_X509_BUILDING_DLL MBEDTLS_CRYPTO_DLLIMPORT)
++    target_compile_definitions(${mbedtls_target} PRIVATE MBEDTLS_CRYPTO_DLLIMPORT)
+ endif(USE_SHARED_MBEDTLS_LIBRARY)
+ 
+ foreach(target IN LISTS target_libraries)
+diff --git a/library/constant_time_impl.h b/library/constant_time_impl.h
+index afe6bec..046efd5 100644
+--- a/library/constant_time_impl.h
++++ b/library/constant_time_impl.h
+@@ -66,6 +66,11 @@
+  */
+ 
+ #if !defined(MBEDTLS_CT_ASM)
++/* conda-forge: mbedtls_ct_zero is defined in the mbedcrypto DLL, so code in
++ * the other DLLs must import it on Windows. */
++#if defined(_WIN32) && defined(MBEDTLS_CRYPTO_DLLIMPORT)
++__declspec(dllimport)
++#endif
+ extern volatile mbedtls_ct_uint_t mbedtls_ct_zero;
+ #endif
+ 
+diff --git a/library/psa_util_internal.h b/library/psa_util_internal.h
+index 70a08a0..3d05101 100644
+--- a/library/psa_util_internal.h
++++ b/library/psa_util_internal.h
+@@ -61,6 +61,14 @@ extern const mbedtls_error_pair_t psa_to_lms_errors[3];
+ #endif
+ 
+ #if defined(MBEDTLS_USE_PSA_CRYPTO) || defined(MBEDTLS_SSL_PROTO_TLS1_3)
++/* conda-forge: psa_to_ssl_errors is defined in the mbedcrypto DLL and used in
++ * the mbedtls DLL. It needs an explicit export on Windows, because CMake only
++ * exports functions and writable data automatically. */
++#if defined(_WIN32) && defined(MBEDTLS_CRYPTO_BUILDING_DLL)
++__declspec(dllexport)
++#elif defined(_WIN32) && defined(MBEDTLS_CRYPTO_DLLIMPORT)
++__declspec(dllimport)
++#endif
+ extern const mbedtls_error_pair_t psa_to_ssl_errors[7];
+ #endif
+ 
