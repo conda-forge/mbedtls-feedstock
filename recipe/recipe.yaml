@@ -18,7 +18,7 @@ source:
       then: windows-dll-data-imports.patch
 
 build:
-  number: 0
+  number: 1
 
 requirements:
   build:
@@ -75,6 +75,7 @@ about:
 
 extra:
   recipe-maintainers:
+    - danielnachun
     - izahn
     - carlodri
     - xhochy
